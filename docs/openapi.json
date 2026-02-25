@@ -1,0 +1,341 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "telegram-listener-admin-worker API",
+    "version": "1.0.0",
+    "description": "Best-effort OpenAPI document generated from current worker routes."
+  },
+  "servers": [
+    {
+      "url": "https://example.workers.dev"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": { "type": "string" },
+          "status": { "type": "string" }
+        },
+        "required": ["error"]
+      },
+      "PreviewUser": {
+        "type": "object",
+        "properties": {
+          "id": { "nullable": true },
+          "username": { "type": "string", "nullable": true },
+          "first_name": { "type": "string", "nullable": true },
+          "last_name": { "type": "string", "nullable": true }
+        }
+      },
+      "AuthStartRequest": {
+        "type": "object",
+        "required": ["phone", "account_id"],
+        "properties": {
+          "phone": { "type": "string" },
+          "account_id": { "type": "string" },
+          "telegram_api_id": { "type": "number" },
+          "telegram_api_hash": { "type": "string" },
+          "webhook_url": { "type": "string", "nullable": true },
+          "webhook_enabled": { "type": "boolean" },
+          "enabled": { "type": "boolean" },
+          "allowed_chat_types": { "type": "string" },
+          "group_allowlist": { "type": "string" },
+          "enrich_deep": { "type": "boolean" },
+          "enrich_reply": { "type": "boolean" },
+          "heavy_sender_resolve": { "type": "boolean" },
+          "participants_limit": { "type": "number" },
+          "cache_ttl_ms": { "type": "number" }
+        }
+      },
+      "AuthCodeRequest": {
+        "type": "object",
+        "required": ["login_id", "code"],
+        "properties": {
+          "login_id": { "type": "string" },
+          "code": { "type": "string" }
+        }
+      },
+      "AuthPasswordRequest": {
+        "type": "object",
+        "required": ["login_id", "password"],
+        "properties": {
+          "login_id": { "type": "string" },
+          "password": { "type": "string" }
+        }
+      },
+      "CodeSentResponse": {
+        "type": "object",
+        "properties": {
+          "login_id": { "type": "string" },
+          "status": { "type": "string", "enum": ["CODE_SENT"] },
+          "expires_in": { "type": "number" }
+        },
+        "required": ["status"]
+      },
+      "PasswordRequiredResponse": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "enum": ["PASSWORD_REQUIRED"] },
+          "hint": { "type": "string", "nullable": true }
+        },
+        "required": ["status"]
+      },
+      "SignedInResponse": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "enum": ["SIGNED_IN"] },
+          "stored": { "type": "boolean" },
+          "id": { "type": "string" },
+          "version": { "type": "number", "nullable": true },
+          "preview_user": {
+            "anyOf": [
+              { "$ref": "#/components/schemas/PreviewUser" },
+              { "type": "null" }
+            ]
+          },
+          "session_string": { "type": "string" },
+          "telegram_api_id": { "type": "number" },
+          "telegram_api_hash": { "type": "string", "nullable": true }
+        },
+        "required": ["status", "stored", "id", "session_string", "telegram_api_id"]
+      },
+      "SessionUpsertRequest": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "account_id": { "type": "string" },
+          "phone": { "type": "string", "nullable": true },
+          "telegram_api_id": { "type": "number" },
+          "telegram_api_hash": { "type": "string", "nullable": true },
+          "session_string": { "type": "string" },
+          "webhook_url": { "type": "string", "nullable": true },
+          "webhook_enabled": { "type": "boolean" },
+          "allowed_chat_types": { "type": "string" },
+          "group_allowlist": { "type": "string" },
+          "enrich_deep": { "type": "boolean" },
+          "enrich_reply": { "type": "boolean" },
+          "heavy_sender_resolve": { "type": "boolean" },
+          "participants_limit": { "type": "number" },
+          "cache_ttl_ms": { "type": "number" },
+          "enabled": { "type": "boolean" },
+          "disabled_reason": { "type": "string", "nullable": true }
+        }
+      },
+      "PersistResult": {
+        "type": "object",
+        "properties": {
+          "ok": { "type": "boolean", "enum": [true] },
+          "id": { "type": "string" },
+          "version": { "type": "number" }
+        },
+        "required": ["ok", "id", "version"]
+      }
+    }
+  },
+  "security": [{ "BearerAuth": [] }],
+  "paths": {
+    "/v1/auth/start": {
+      "post": {
+        "summary": "Start Telegram auth flow",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AuthStartRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Code sent",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CodeSentResponse" }
+              }
+            }
+          },
+          "400": { "description": "Validation error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "500": { "description": "Send code failure", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/v1/auth/code": {
+      "post": {
+        "summary": "Submit Telegram login code",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AuthCodeRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password required or signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/PasswordRequiredResponse" },
+                    { "$ref": "#/components/schemas/SignedInResponse" }
+                  ]
+                }
+              }
+            }
+          },
+          "400": { "description": "Validation error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "404": { "description": "Login state not found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "409": { "description": "Invalid state transition", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "500": { "description": "Sign in failed", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/v1/auth/password": {
+      "post": {
+        "summary": "Submit Telegram 2FA password",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AuthPasswordRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Signed in", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SignedInResponse" } } } },
+          "400": { "description": "Validation error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "404": { "description": "Login state not found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "409": { "description": "Invalid state transition", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "500": { "description": "Password check failed", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/v1/auth/cancel": {
+      "post": {
+        "summary": "Cancel login flow",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["login_id"],
+                "properties": {
+                  "login_id": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Cancel state response" },
+          "400": { "description": "Validation error" }
+        }
+      }
+    },
+    "/v1/telegram/sessions": {
+      "get": {
+        "summary": "List sharded sessions",
+        "parameters": [
+          { "in": "query", "name": "shard", "schema": { "type": "string", "default": "0" } },
+          { "in": "query", "name": "total", "schema": { "type": "string", "default": "1" } },
+          { "in": "query", "name": "enabled", "schema": { "type": "string", "default": "true" } }
+        ],
+        "responses": {
+          "200": { "description": "Session shard" },
+          "400": { "description": "Invalid shard params" },
+          "500": { "description": "Internal error" }
+        }
+      },
+      "post": {
+        "summary": "Upsert session record",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SessionUpsertRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Persist result",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PersistResult" }
+              }
+            }
+          },
+          "400": { "description": "Validation error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/v1/telegram/sessions/{id}": {
+      "patch": {
+        "summary": "Patch session metadata",
+        "parameters": [{ "in": "path", "name": "id", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Patched" }, "400": { "description": "Validation error" }, "404": { "description": "Not found" } }
+      },
+      "delete": {
+        "summary": "Delete session",
+        "parameters": [{ "in": "path", "name": "id", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Deleted" } }
+      }
+    },
+    "/v1/telegram/sessions/{id}/enable": {
+      "post": {
+        "summary": "Enable session",
+        "parameters": [{ "in": "path", "name": "id", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Enabled" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/v1/telegram/sessions/{id}/disable": {
+      "post": {
+        "summary": "Disable session",
+        "parameters": [{ "in": "path", "name": "id", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Disabled" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/v1/telegram/sessions/{id}/webhook": {
+      "post": {
+        "summary": "Update webhook fields",
+        "parameters": [{ "in": "path", "name": "id", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Webhook updated" }, "400": { "description": "Validation error" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/v1/telegram/rules/{id}": {
+      "get": { "summary": "Get rules", "responses": { "200": { "description": "Rules" }, "404": { "description": "Not found" } } },
+      "put": { "summary": "Put rules", "responses": { "200": { "description": "Rules stored" }, "400": { "description": "Validation error" }, "404": { "description": "Not found" } } },
+      "delete": { "summary": "Delete rules", "responses": { "200": { "description": "Deleted" } } }
+    },
+    "/v1/routes": {
+      "get": { "summary": "Get routes", "responses": { "200": { "description": "Routes" } } },
+      "put": { "summary": "Replace routes", "responses": { "200": { "description": "Stored" }, "400": { "description": "Validation error" } } }
+    },
+    "/v1/routes/{key}": {
+      "patch": {
+        "summary": "Patch one route",
+        "parameters": [{ "in": "path", "name": "key", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Patched" }, "400": { "description": "Validation error" } }
+      }
+    },
+    "/v1/routes/humanize-defaults": {
+      "get": { "summary": "Get recommended humanize defaults", "responses": { "200": { "description": "Defaults" } } }
+    },
+    "/v1/debug/mapping": {
+      "get": { "summary": "Debug mapping", "responses": { "200": { "description": "Debug payload" } } }
+    },
+    "/v1/admin/migrate-rules": {
+      "post": { "summary": "Migrate rules key", "responses": { "200": { "description": "Migration result" }, "400": { "description": "Validation error" } } }
+    }
+  }
+}
